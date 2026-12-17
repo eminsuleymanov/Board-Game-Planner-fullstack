@@ -1,0 +1,20 @@
+{
+  "name": "board-game-night-planner-api",
+  "version": "2.0.0",
+  "description": "REST API for planning board game nights with authentication, RBAC, RSVPs, filtering, sorting, and pagination.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "license": "ISC",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.12.0"
+  }
+}

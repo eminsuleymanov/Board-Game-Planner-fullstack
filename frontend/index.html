@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board Game Night Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23E8B339'/%3E%3Ccircle cx='8' cy='8' r='1.8' fill='%2315120E'/%3E%3Ccircle cx='16' cy='8' r='1.8' fill='%2315120E'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%2315120E'/%3E%3Ccircle cx='8' cy='16' r='1.8' fill='%2315120E'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%2315120E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="currentColor"/>
+      <circle cx="7.5" cy="7.5" r="1.9" fill="var(--bg)"/>
+      <circle cx="16.5" cy="7.5" r="1.9" fill="var(--bg)"/>
+      <circle cx="12" cy="12" r="1.9" fill="var(--bg)"/>
+      <circle cx="7.5" cy="16.5" r="1.9" fill="var(--bg)"/>
+      <circle cx="16.5" cy="16.5" r="1.9" fill="var(--bg)"/>
+    </svg>
+    <span class="brand__name">Board Game Night</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab is-active" id="tab-games" role="tab" aria-selected="true" aria-controls="view-games">Games</button>
+    <button class="tab" id="tab-sessions" role="tab" aria-selected="false" aria-controls="view-sessions">Sessions</button>
+  </nav>
+  <div class="topbar__right">
+    <div class="auth-bar" id="auth-bar">
+      <button class="btn btn--ghost" id="btn-open-login" type="button">Log in</button>
+      <button class="btn btn--primary" id="btn-open-signup" type="button">Sign up</button>
+    </div>
+    <div class="auth-bar" id="user-bar" hidden>
+      <button class="btn btn--ghost" id="btn-open-profile" type="button"><span id="current-username">User</span></button>
+      <button class="btn btn--ghost" id="btn-logout" type="button">Log out</button>
+    </div>
+    <div class="topbar__status" id="connection-status" title="API connection">
+      <span class="dot"></span><span class="label">connecting…</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <div class="hero__text">
+      <p class="hero__kicker" id="hero-kicker">guest mode · browsing public shelf</p>
+      <h1 id="hero-heading">What are we playing tonight?</h1>
+    </div>
+    <dl class="hero__stats" id="hero-stats">
+      <div class="stat">
+        <dt>In the library</dt>
+        <dd id="stat-games">–</dd>
+      </div>
+      <div class="stat">
+        <dt>Upcoming sessions</dt>
+        <dd id="stat-upcoming">–</dd>
+      </div>
+      <div class="stat">
+        <dt>Played this month</dt>
+        <dd id="stat-completed">–</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- GAMES VIEW -->
+  <section class="view is-active" id="view-games">
+    <div class="view__toolbar">
+      <div class="filters">
+        <input type="search" id="games-search" class="input" placeholder="Search shelf by name…" aria-label="Search games by name">
+        <input type="number" id="games-players-filter" class="input input--narrow" placeholder="Fits # players" min="1" aria-label="Filter by number of players">
+        <select id="games-complexity-filter" class="input input--narrow" aria-label="Filter by complexity">
+          <option value="">Any complexity</option>
+          <option value="1">1 / 5</option>
+          <option value="2">2 / 5</option>
+          <option value="3">3 / 5</option>
+          <option value="4">4 / 5</option>
+          <option value="5">5 / 5</option>
+        </select>
+        <input type="text" id="games-owner-filter" class="input input--narrow" placeholder="Owner" aria-label="Filter by owner">
+        <select id="games-sort" class="input input--narrow" aria-label="Sort games">
+          <option value="id:asc">Default</option>
+          <option value="name:asc">Name (A–Z)</option>
+          <option value="name:desc">Name (Z–A)</option>
+          <option value="complexity:desc">Hardest first</option>
+          <option value="complexity:asc">Easiest first</option>
+          <option value="play_time_minutes:asc">Shortest first</option>
+        </select>
+        <label class="checkbox-pill" id="games-mine-wrap" hidden>
+          <input type="checkbox" id="games-mine-filter"> My games
+        </label>
+        <button class="btn btn--ghost" id="games-filter-clear" type="button">Clear</button>
+      </div>
+      <button class="btn btn--primary" id="btn-add-game" type="button" hidden>+ Add a game</button>
+    </div>
+
+    <div id="games-feedback" class="feedback" hidden></div>
+    <div class="grid" id="games-grid" aria-live="polite"></div>
+    <div class="empty" id="games-empty" hidden>
+      <p>No games found.</p>
+      <p class="empty__sub" id="games-empty-sub">Sign up or log in to add games to your shelf.</p>
+    </div>
+    <div class="pagination" id="games-pagination" hidden>
+      <button class="btn btn--ghost" id="games-prev-page" type="button">← Prev</button>
+      <span id="games-page-info" class="pagination__info">Page 1 of 1</span>
+      <button class="btn btn--ghost" id="games-next-page" type="button">Next →</button>
+    </div>
+  </section>
+
+  <!-- SESSIONS VIEW -->
+  <section class="view" id="view-sessions">
+    <div class="view__toolbar">
+      <div class="filters">
+        <input type="search" id="sessions-search" class="input" placeholder="Search title or location…" aria-label="Search sessions">
+        <select id="sessions-status-filter" class="input input--narrow" aria-label="Filter by status">
+          <option value="">Any status</option>
+          <option value="planned">Planned</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select id="sessions-game-filter" class="input input--narrow" aria-label="Filter by game">
+          <option value="">Any game</option>
+        </select>
+        <input type="text" id="sessions-host-filter" class="input input--narrow" placeholder="Host" aria-label="Filter by host">
+        <select id="sessions-sort" class="input input--narrow" aria-label="Sort sessions">
+          <option value="scheduled_at:asc">Soonest first</option>
+          <option value="scheduled_at:desc">Latest first</option>
+          <option value="title:asc">Title (A–Z)</option>
+        </select>
+        <label class="checkbox-pill" id="sessions-mine-wrap" hidden>
+          <input type="checkbox" id="sessions-mine-filter"> My hosted
+        </label>
+        <button class="btn btn--ghost" id="sessions-filter-clear" type="button">Clear</button>
+      </div>
+      <button class="btn btn--primary" id="btn-add-session" type="button" hidden>+ Schedule a session</button>
+    </div>
+
+    <div id="sessions-feedback" class="feedback" hidden></div>
+    <ol class="ticket-list" id="sessions-list" aria-live="polite"></ol>
+    <div class="empty" id="sessions-empty" hidden>
+      <p>No sessions on the calendar.</p>
+      <p class="empty__sub" id="sessions-empty-sub">Log in to schedule a game night or RSVP.</p>
+    </div>
+    <div class="pagination" id="sessions-pagination" hidden>
+      <button class="btn btn--ghost" id="sessions-prev-page" type="button">← Prev</button>
+      <span id="sessions-page-info" class="pagination__info">Page 1 of 1</span>
+      <button class="btn btn--ghost" id="sessions-next-page" type="button">Next →</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- AUTH MODAL (LOGIN / SIGNUP) -->
+<div class="modal-overlay" id="auth-modal" hidden>
+  <div class="modal modal--small" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal__head">
+      <h2 id="auth-modal-title">Log in</h2>
+      <button class="icon-btn" id="auth-modal-close" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <div class="field" id="auth-username-field" hidden>
+        <label for="auth-username">Username</label>
+        <input type="text" id="auth-username" class="input" minlength="2" maxlength="50">
+      </div>
+      <div class="field">
+        <label for="auth-email">Email</label>
+        <input type="email" id="auth-email" class="input" required>
+      </div>
+      <div class="field">
+        <label for="auth-password">Password <span class="field__hint" id="auth-password-hint"></span></label>
+        <input type="password" id="auth-password" class="input" required>
+      </div>
+      <p class="form-error" id="auth-form-error" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" id="auth-switch-mode">Need an account? Sign up</button>
+        <button type="submit" class="btn btn--primary" id="auth-form-submit">Log in</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-overlay" id="profile-modal" hidden>
+  <div class="modal modal--small" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal__head">
+      <h2 id="profile-modal-title">Your account</h2>
+      <button class="icon-btn" id="profile-modal-close" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="profile-form" novalidate>
+      <div class="field">
+        <label for="profile-email">Email</label>
+        <input type="email" id="profile-email" class="input" disabled>
+      </div>
+      <div class="field">
+        <label for="profile-username">Display username</label>
+        <input type="text" id="profile-username" class="input" minlength="2" maxlength="50" required>
+      </div>
+      <p class="form-error" id="profile-form-error" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" id="profile-form-cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary">Save profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- GAME MODAL -->
+<div class="modal-overlay" id="game-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="game-modal-title">
+    <div class="modal__head">
+      <h2 id="game-modal-title">Add a game</h2>
+      <button class="icon-btn" id="game-modal-close" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="game-form" novalidate>
+      <input type="hidden" id="game-id">
+      <div class="field">
+        <label for="game-name">Name</label>
+        <input type="text" id="game-name" class="input" maxlength="100" required>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="game-min-players">Min players</label>
+          <input type="number" id="game-min-players" class="input" min="1" required>
+        </div>
+        <div class="field">
+          <label for="game-max-players">Max players</label>
+          <input type="number" id="game-max-players" class="input" min="1" required>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="game-play-time">Play time (minutes)</label>
+          <input type="number" id="game-play-time" class="input" min="1" required>
+        </div>
+        <div class="field">
+          <label for="game-complexity">Complexity <span class="field__hint" id="complexity-readout">2 / 5</span></label>
+          <input type="range" id="game-complexity" min="1" max="5" step="1" value="2">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="game-owner">Owner label <span class="field__hint">optional</span></label>
+          <input type="text" id="game-owner" class="input" maxlength="100">
+        </div>
+        <div class="field field--checkbox">
+          <label><input type="checkbox" id="game-is-public" checked> Visible to guests (public)</label>
+        </div>
+      </div>
+      <p class="form-error" id="game-form-error" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" id="game-form-cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="game-form-submit">Save game</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SESSION MODAL -->
+<div class="modal-overlay" id="session-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
+    <div class="modal__head">
+      <h2 id="session-modal-title">Schedule a session</h2>
+      <button class="icon-btn" id="session-modal-close" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="session-form" novalidate>
+      <input type="hidden" id="session-id">
+      <div class="field">
+        <label for="session-title">Title</label>
+        <input type="text" id="session-title" class="input" maxlength="150" required>
+      </div>
+      <div class="field">
+        <label for="session-game">Game</label>
+        <select id="session-game" class="input" required></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="session-datetime">Date &amp; time</label>
+          <input type="datetime-local" id="session-datetime" class="input" required>
+        </div>
+        <div class="field">
+          <label for="session-max-attendees">Max attendees <span class="field__hint">optional</span></label>
+          <input type="number" id="session-max-attendees" class="input" min="1">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="session-location">Location</label>
+          <input type="text" id="session-location" class="input" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="session-host">Host label <span class="field__hint">defaults to you</span></label>
+          <input type="text" id="session-host" class="input" maxlength="100">
+        </div>
+      </div>
+      <div class="field">
+        <label for="session-status">Status</label>
+        <select id="session-status" class="input">
+          <option value="planned">Planned</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="session-notes">Notes <span class="field__hint">optional</span></label>
+        <textarea id="session-notes" class="input" rows="3" maxlength="5000"></textarea>
+      </div>
+      <p class="form-error" id="session-form-error" hidden></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" id="session-form-cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="session-form-submit">Save session</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="modal-overlay" id="confirm-modal" hidden>
+  <div class="modal modal--small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal__head">
+      <h2 id="confirm-title">Are you sure?</h2>
+    </div>
+    <p id="confirm-body" class="confirm-body"></p>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--ghost" id="confirm-cancel">Cancel</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
+
+<script type="module" src="js/api.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
